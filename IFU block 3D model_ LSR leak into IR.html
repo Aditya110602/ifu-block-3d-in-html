@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>IFU block 3D model: LSR leak into IR</title>
+<meta name="claude:search" content="Interactive 3D model of an FTIR interferometer (IFU) block with laser (LSR) detector, cuvette and IR detector, a dichroic beamsplitter coating, adjustable laser angles, scattered laser light and a selectable list of seven ways the laser can leak into the IR detector, each with its working principle and fix.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#eef0f2;--panel:#fff;--ink:#1b2430;--mut:#5b6775;--line:#c9d0d8;--lsr:#d6262b;--ir:#c76a00;--bs:#2f7fb8;--ok:#1d8a4e;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10151b;--panel:#18202a;--ink:#e6ebf0;--mut:#94a1af;--line:#2d3947;--lsr:#ff5a5f;--ir:#ffa24a;--bs:#58a9e0;--ok:#4cc982}}
+:root[data-theme="dark"]{--bg:#10151b;--panel:#18202a;--ink:#e6ebf0;--mut:#94a1af;--line:#2d3947;--lsr:#ff5a5f;--ir:#ffa24a;--bs:#58a9e0;--ok:#4cc982}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI",system-ui,Arial,sans-serif;padding:14px}
+h1{font-size:21px;margin:0 0 2px}h2{font-size:15px;margin:0 0 6px}
+.s{margin:0 0 10px;color:var(--mut);max-width:80ch}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:6px;max-width:1100px;margin:0 auto 12px}
+#v{position:relative;height:min(62vh,520px);min-height:340px;overflow:hidden}
+#c{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+.lb{position:absolute;font-size:12px;padding:1px 5px;background:var(--panel);border:1px solid var(--line);border-radius:3px;pointer-events:none;white-space:nowrap;transform:translate(-50%,-50%)}
+.ctl{display:flex;flex-wrap:wrap;gap:6px 14px;padding:10px 12px;border-top:1px solid var(--line);align-items:center}
+.ctl label,.fx label{display:flex;gap:6px;align-items:center;cursor:pointer}
+button,select{font:inherit;padding:3px 10px;border:1px solid var(--line);border-radius:4px;background:var(--panel);color:var(--ink);cursor:pointer}
+input{accent-color:var(--bs)}
+.pad{padding:10px 12px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:780px){.g2{grid-template-columns:1fr}}
+.fx{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px}
+#mc p{margin:6px 0}
+.br{display:grid;grid-template-columns:150px 1fr 62px;gap:8px;align-items:center;font-size:13px;margin:3px 0}
+.bt{height:10px;background:var(--line);border-radius:3px;overflow:hidden}.bt i{display:block;height:100%;background:var(--lsr)}
+.br.sel span{font-weight:700}.br b{text-align:right;font-weight:400;color:var(--mut)}
+canvas.w{width:100%;height:auto;display:block;background:#0c0d0f;border-radius:4px}
+.n{color:var(--mut);font-size:13px;margin:6px 0 0}
+</style>
+</head>
+<body>
+<h1>IFU block: laser (LSR) leak into the IR detector</h1>
+<p class="s">Laser detector sits in the 2 mm cut-out at the top. The IR beam leaves the oval below it, crosses the cuvette and reaches the IR detector. The beamsplitter assembly is a beamsplitter plus a compensator with a 0.5 mm air gap between them, and its coating is designed to block the laser line from the IR arm. Change the laser angles, pick a leak mechanism and apply its fix.</p>
+
+<div class="box">
+<div id="v"><canvas id="c"></canvas></div>
+<div class="ctl">
+<button data-v="0,0.05">Front</button><button data-v="-1.5708,0.05">Left side</button><button data-v="1.5708,0.05">Right side</button><button data-v="0,1.45">Top</button><button data-v="0.6,0.35">3D</button><button data-v="-0.85,0.03">Like your photo</button>
+<label><input type="checkbox" id="tb" checked>Block</label>
+<label><input type="checkbox" id="tl" checked>LSR beam</label>
+<label><input type="checkbox" id="ti" checked>IR beam</label>
+<label><input type="checkbox" id="tg" checked>Ghost beams</label>
+<label><input type="checkbox" id="tt" checked>Labels</label>
+<label><input type="checkbox" id="ts" checked>Scan mirror</label>
+<button id="zi" type="button">Zoom in</button><button id="zo" type="button">Zoom out</button>
+</div>
+<div class="ctl">
+<label>Laser yaw (left/right) <input type="range" id="yw" min="-80" max="80" value="0"> <b id="yv">0.0</b> deg</label>
+<label>Laser pitch (up/down) <input type="range" id="pt" min="-80" max="80" value="0"> <b id="pv">0.0</b> deg</label>
+<label>BS and compensator thickness <input type="range" id="th" min="10" max="40" value="20"> <b id="tv">2.0</b> mm</label><label>Gap between them <input type="range" id="gp" min="0" max="20" value="5"> <b id="gv">0.5</b> mm</label>
+</div>
+<div class="pad" id="st" style="border-top:1px solid var(--line)"></div>
+</div>
+
+<div class="box pad g2">
+<div>
+<h2>Leak mechanism explorer</h2>
+<select id="mx"><option value="0">1. Laser angle error</option><option value="1">2. Ghost beams in the beamsplitter</option><option value="2">3. Coating edge shifts with angle</option><option value="3">4. Scatter off bare aluminium</option><option value="4">5. Reflection from the detector board</option><option value="5">6. Cuvette reflection and scatter</option><option value="6">7. IR detector sees the laser</option><option value="7">8. Air gap between beamsplitter and compensator</option></select>
+<button id="bp" type="button">Show the problem</button> <button id="bx" type="button">Apply the fix</button>
+<div id="mc"></div>
+<div class="fx">
+<label><input type="checkbox" id="fl" checked>LSR baffle tube (detector to beamsplitter)</label>
+<label><input type="checkbox" id="fw">Wedged / AR beamsplitter</label>
+<label><input type="checkbox" id="fa">Black anodize</label>
+<label><input type="checkbox" id="fb">Baffle at oval</label>
+<label><input type="checkbox" id="fs">Photodiode shroud</label>
+<label><input type="checkbox" id="fc">Tilt cuvette 8 deg</label>
+<label>IR filter <select id="fo"><option value="0">none</option><option value="2">OD2</option><option value="4">OD4</option></select></label>
+<label>Coating edge <select id="fe"><option value="690">690 nm</option><option value="710" selected>710 nm</option><option value="730">730 nm</option></select></label>
+</div></div>
+<div>
+<h2>Laser power reaching the IR detector</h2>
+<div id="bars"></div>
+<p class="n" id="tot"></p>
+<canvas id="cp" class="w" width="460" height="170"></canvas>
+<p class="n">Coating transmission. It blocks the laser while the edge stays left of 635 nm minus margin. A larger incidence angle shifts the edge toward the laser.</p>
+</div></div>
+
+<div class="box pad"><h2>Laser spot at the detector plane</h2><canvas id="sp" class="w" width="900" height="300"></canvas>
+<p class="n">A row of spots means ghost beams from multiple reflections inside the beamsplitter. Spots outside the dashed 9 mm oval hit the wall and scatter.</p></div>
+<div class="box pad"><h2>Live signals</h2><canvas id="g" class="w" width="1000" height="150" style="background:transparent"></canvas>
+<p class="n">Red: LSR detector fringes. Orange: IR interferogram, with laser ripple added by the leak. Fringes counted: <b id="fcn">0</b></p></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=id=>document.getElementById(id),dark=matchMedia('(prefers-color-scheme: dark)').matches,D=Math.PI/180;
+const V=(x,y,z)=>new THREE.Vector3(x,y,z||0),UP=V(0,1,0);
+const cv=$('c'),host=$('v'),R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});
+R.setPixelRatio(Math.min(devicePixelRatio,2));
+const S=new THREE.Scene(),cam=new THREE.PerspectiveCamera(38,1,1,700),TG=V(7,-3,8);
+S.add(new THREE.AmbientLight(0xffffff,.8));const dl=new THREE.DirectionalLight(0xffffff,.8);dl.position.set(40,60,80);S.add(dl);
+let az=.6,el=.35,dist=150;
+function size(){const w=host.clientWidth,h=host.clientHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}addEventListener('resize',size);
+const M=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,metalness:.4,roughness:.5},o||{}));
+const edge=dark?0xaec0d2:0x364250;
+const circ=(x,y,r)=>{const p=new THREE.Path();p.absarc(x,y,r,0,6.2832,true);return p};
+const stad=(cx,cy,r,h)=>{const p=new THREE.Path();p.moveTo(cx+r,cy+h);p.absarc(cx,cy+h,r,0,Math.PI,false);p.lineTo(cx-r,cy-h);p.absarc(cx,cy-h,r,Math.PI,6.2832,false);p.lineTo(cx+r,cy+h);return p};
+const corners=[[-11.8,14],[12.6,14.4],[-8.7,-19],[13,-15]];
+function layer(sh,z0,d){corners.forEach(c=>sh.holes.push(circ(c[0],c[1],1.7)));
+ const g=new THREE.ExtrudeGeometry(sh,{depth:d,bevelEnabled:false,curveSegments:24});g.translate(0,0,z0);
+ const m=new THREE.Mesh(g,M(0xb7c0c9,{transparent:true,opacity:.3,depthWrite:false}));
+ m.add(new THREE.LineSegments(new THREE.EdgesGeometry(g,25),new THREE.LineBasicMaterial({color:edge})));return m}
+const blk=new THREE.Group();S.add(blk);
+let s1=new THREE.Shape();s1.moveTo(-20,-31);s1.lineTo(34,-31);s1.lineTo(34,24.5);s1.lineTo(-20,24.5);s1.closePath();
+s1.holes.push(stad(0,0,4.5,2.5),circ(19.5,0,2.2),circ(19.5,5.5,1),circ(19.5,-5.5,1),circ(0,15.5,.8),circ(0,21.5,.8));
+blk.add(layer(s1,-10,18));
+let s2=new THREE.Shape();s2.moveTo(-20,-31);s2.lineTo(34,-31);s2.lineTo(34,24.5);s2.lineTo(4.5,24.5);s2.lineTo(4.5,-2.5);
+s2.absarc(0,-2.5,4.5,0,Math.PI,true);s2.lineTo(-4.5,24.5);s2.lineTo(-20,24.5);s2.closePath();
+s2.holes.push(stad(19.5,0,4,1.5));blk.add(layer(s2,8,2));
+const tube=(r,len,ax,pos)=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,len,40,1,true),new THREE.MeshBasicMaterial({color:dark?0x0a0d10:0x2a323b,side:THREE.BackSide,transparent:true,opacity:.7}));
+ if(ax=='x')m.rotation.z=Math.PI/2;else m.rotation.x=Math.PI/2;m.position.copy(pos);
+ m.add(new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.CylinderGeometry(r,r,len,40,1,true)),new THREE.LineBasicMaterial({color:edge,transparent:true,opacity:.6})));blk.add(m)};
+tube(9,16.5,'x',V(-11.75,0,0));tube(6,30.5,'x',V(18.75,0,0));tube(6,6.5,'z',V(0,0,-6.75));
+// beamsplitter with coating zones
+const bsg=new THREE.Group();bsg.rotation.y=-Math.PI/4;S.add(bsg);
+const bd=new THREE.Mesh(new THREE.CylinderGeometry(5,5,1,48),M(0x58a9e0,{transparent:true,opacity:.6}));bd.rotation.x=Math.PI/2;bsg.add(bd);
+const zb=(y,h,c)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(8,h,1),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.7}));b.position.y=y;bsg.add(b);return b};
+const zL=zb(4,2.4,0xc9b81f),zI=zb(-2,7,0x1fb5a8);
+const cp=new THREE.Mesh(new THREE.CylinderGeometry(5,5,1,48),M(0x7be0a8,{transparent:true,opacity:.5}));cp.rotation.x=Math.PI/2;bsg.add(cp);
+const dv=new THREE.Mesh(new THREE.BoxGeometry(9.2,.5,.6),new THREE.MeshBasicMaterial({color:0x050505}));dv.position.y=2.3;bsg.add(dv);
+const disc=(r,ax,p,c)=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,.8,40),M(c));if(ax=='x')m.rotation.z=Math.PI/2;else m.rotation.x=Math.PI/2;m.position.copy(p);S.add(m);return m};
+const mm=disc(6,'x',V(-13.5,0,0),0xd5dbe2);disc(6,'z',V(0,0,-8),0x9a8cff);
+const bx=(w,h,d,c,x,y,z,o)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),M(c,o));m.position.set(x,y,z||0);S.add(m);return m};
+bx(4,2.4,3,0xb01c20,31,4);bx(4,3.6,3,0xb86400,31,-1.5);
+// LSR detector in the channel
+const det=new THREE.Group();S.add(det);
+const dm=(g,c,x,y,z)=>{const m=new THREE.Mesh(g,M(c));m.position.set(x,y,z);det.add(m);return m};
+dm(new THREE.BoxGeometry(8,22,1.6),0x1f6b45,0,13,8.8);
+[15.5,21.5].forEach(y=>{const c=dm(new THREE.CylinderGeometry(1.4,1.4,2.8,16),0xd9c27a,0,y,8.8);c.rotation.x=Math.PI/2;const h=dm(new THREE.CylinderGeometry(1.5,1.5,.8,16),0x777f88,0,y,10);h.rotation.x=Math.PI/2});
+dm(new THREE.BoxGeometry(3.2,3.2,1.4),0x15181c,0,4,7.4);
+const shroud=new THREE.Mesh(new THREE.CylinderGeometry(2.3,2.3,3.4,20,1,true),new THREE.MeshBasicMaterial({color:0x111111,side:THREE.DoubleSide}));shroud.rotation.x=Math.PI/2;shroud.position.set(0,4,6.2);S.add(shroud);
+const baffle=bx(9,.4,2.5,0x111418,0,1.3,7.5);
+const lbf=new THREE.Group();S.add(lbf);
+const lbw=new THREE.Mesh(new THREE.BoxGeometry(4.4,4.4,3.8),new THREE.MeshBasicMaterial({color:0x08090a,side:THREE.BackSide,transparent:true,opacity:.8}));lbw.position.set(0,4,5.3);lbf.add(lbw);
+lbw.add(new THREE.LineSegments(new THREE.EdgesGeometry(lbw.geometry),new THREE.LineBasicMaterial({color:0x999999})));
+[3.9,5.0,6.1].forEach(z=>{const sh=new THREE.Shape();sh.moveTo(-2.2,-2.2);sh.lineTo(2.2,-2.2);sh.lineTo(2.2,2.2);sh.lineTo(-2.2,2.2);sh.closePath();const hp=new THREE.Path();hp.moveTo(-1.2,-1.2);hp.lineTo(-1.2,1.2);hp.lineTo(1.2,1.2);hp.lineTo(1.2,-1.2);hp.closePath();sh.holes.push(hp);const m=new THREE.Mesh(new THREE.ExtrudeGeometry(sh,{depth:.25,bevelEnabled:false}),new THREE.MeshBasicMaterial({color:0x050505}));m.position.set(0,4,z);lbf.add(m)});
+// cuvette, filter, IR detector
+const cu=new THREE.Group();cu.position.set(0,-1.5,19);S.add(cu);
+const cg=new THREE.BoxGeometry(12,12,12),cl=new THREE.Mesh(cg,M(0x9fd8ff,{transparent:true,opacity:.18,depthWrite:false}));cl.add(new THREE.LineSegments(new THREE.EdgesGeometry(cg),new THREE.LineBasicMaterial({color:0x6fb7e8})));cu.add(cl);
+cu.add(new THREE.Mesh(new THREE.BoxGeometry(10,9,10),M(0x38c7c7,{transparent:true,opacity:.3,depthWrite:false})));
+bx(11,11,3.5,0x39424d,0,-1.5,33.5);
+const flt=bx(11,11,.6,0x3ddc84,0,-1.5,30.8,{transparent:true,opacity:.45});
+// beams
+const cyl=(r,c)=>new THREE.Mesh(new THREE.CylinderGeometry(r,r,1,8),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.85}));
+function place(m,a,b){const d=b.clone().sub(a),L=d.length()||.001;m.position.copy(a).addScaledVector(d,.5);m.scale.set(1,L,1);m.quaternion.setFromUnitVectors(UP,d.clone().normalize())}
+function chan(y0,col,r){const g=new THREE.Group(),m=[0,1,2,3].map(()=>{const c=cyl(r,col);g.add(c);return c}),ph=[];
+ for(let i=0;i<8;i++){const s=new THREE.Mesh(new THREE.SphereGeometry(r*2.2,10,10),new THREE.MeshBasicMaterial({color:0xffffff}));g.add(s);ph.push({s,k:i%4,o:(i>>2)*.5})}
+ S.add(g);return{g,m,ph,y0}}
+const CL=chan(4,0xff3b3b,.22),CI=chan(-1.5,0xff9a2e,.6);
+function upd(c,zm,t,H,en){const E=[[V(30,c.y0,0),H],[H,V(zm+.4,H.y,H.z)],[H,V(H.x,H.y,-7.6)],[H,en]];
+ c.m.forEach((m,i)=>place(m,E[i][0],E[i][1]));
+ c.ph.forEach(q=>{let f=(t*.5+q.o+q.k*.13)%1;if(q.k==1||q.k==2)f=f<.5?f*2:2-f*2;q.s.position.copy(E[q.k][0]).lerp(E[q.k][1],f)})}
+const KS=[-2,-1,1,2,3],gh=KS.map(k=>{const m=cyl(.2,0xff3b3b);m.material.opacity=Math.max(.15,.7/Math.pow(1.9,Math.abs(k)));S.add(m);return m});
+const KG=[-2,-1,1,2],gg=KG.map(k=>{const m=cyl(.16,0xff7a7a);m.material.opacity=.45/Math.abs(k);S.add(m);return m});let SG=0;
+// scatter fans
+function mkScat(){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(16*6),3));const l=new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:0xff4d4d,transparent:true,opacity:.5}));l.frustumCulled=false;S.add(l);return l}
+const DIRS=Array.from({length:16},(_,i)=>{const a=i*2.4;return V(Math.cos(a)*.55,Math.sin(a*1.3)*.55,.4+((i*37)%10)/12).normalize()});
+function setScat(l,P,len,v,on){l.visible=on&&v>.002;if(!l.visible)return;l.material.opacity=Math.min(.85,.15+.7*(Math.log10(Math.max(v,1e-4))+4)/4);
+ const a=l.geometry.attributes.position.array;DIRS.forEach((d,i)=>{a[i*6]=P.x;a[i*6+1]=P.y;a[i*6+2]=P.z;a[i*6+3]=P.x+d.x*len;a[i*6+4]=P.y+d.y*len;a[i*6+5]=P.z+d.z*len});l.geometry.attributes.position.needsUpdate=true}
+const scW=mkScat(),scB=mkScat(),scG=mkScat(),scC=mkScat();
+const L=[['LSR detector PCB in the slot',0,28,12],['IR beam out of oval',-12,-8,12],['Beamsplitter 10 mm (coated)',11,7,-6],['Compensator',-10,7,6],['Air gap',0,-8,0],['LSR coated zone, laser passes here',-10,7,4],['IR coated area',-10,-7,4],['Black divider',10,2.3,6],['LSR baffle tube with vanes',10,7.5,5],['Moving mirror (left bore)',-17,11,0],['Fixed mirror (back)',9,0,-12],['LSR laser + IR source',31,9,0],['Cuvette',0,8,19],['IR detector',0,6,34],['Laser-blocking filter',-12,-9,31]].map(a=>{const d=document.createElement('div');d.className='lb';d.textContent=a[0];host.appendChild(d);return{d,p:V(a[1],a[2],a[3])}});
+let drag=false,lx=0,ly=0;
+cv.addEventListener('pointerdown',e=>{drag=true;lx=e.clientX;ly=e.clientY;cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('pointermove',e=>{if(!drag)return;az-=(e.clientX-lx)*.008;el=Math.max(-1.5,Math.min(1.5,el+(e.clientY-ly)*.008));lx=e.clientX;ly=e.clientY});
+cv.addEventListener('pointerup',()=>drag=false);
+cv.addEventListener('wheel',e=>{e.preventDefault();dist=Math.max(50,Math.min(300,dist*(1+e.deltaY*.001)))},{passive:false});
+$('zi').onclick=()=>dist=Math.max(50,dist*.85);$('zo').onclick=()=>dist=Math.min(300,dist*1.18);
+document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{const v=b.dataset.v.split(',');az=+v[0];el=+v[1]});
+// mechanisms
+const set=(id,v)=>{const e=$(id);if(e.type=='checkbox')e.checked=v;else e.value=v};
+const MX=[
+{p:'The laser must land on the 3 mm LSR photodiode. A source or mirror tilt moves the spot about 0.5 mm per degree at the beamsplitter (30 mm from the source) and a further 0.18 mm per degree over the next 10 mm. Beyond about 2.5 degrees pitch the spot leaves the photodiode, beyond 3 degrees it passes under the detector board.',r:'The missed beam continues through the lower part of the oval, crosses the cuvette and lands on the IR detector.',f:'Re-align the laser and lock the mount. Put a 2 mm aperture at the source. Use a lens or larger photodiode so small tilts still land on the detector.',pr:()=>{set('pt',35);set('yw',0)},fx:()=>{set('pt',0);set('yw',0)}},
+{p:'A plate has two parallel surfaces. About 4 to 8 percent of the laser reflects off the back surface twice before leaving. Each extra round trip adds a copy shifted sideways by about 0.755 x thickness at 45 degrees and index 1.5, so a thicker plate gives a wider row of spots.',r:'Ghost copies that fall outside the 9 mm oval hit the wall and scatter. The scattered light fills the IR zone and reaches the IR detector.',f:'Use a wedged beamsplitter (0.5 to 1 degree) with anti-reflection coating on the laser side. Add a baffle at the oval. Use a thinner plate. Fit a black baffle tube with vanes from the LSR detector to the beamsplitter so ghost beams are trapped.',pr:()=>{set('tg',true);set('fw',false);set('th',40)},fx:()=>{set('fw',true);set('fb',true)}},
+{p:'A dichroic coating blocks light below an edge wavelength. The edge moves to shorter wavelength as the incidence angle grows: edge = edge0 x sqrt(1 - sin(angle)^2 / n^2), with n about 1.8. At 45 degrees a 710 nm coating blocks 635 nm, but at about 50 degrees or more the edge reaches the laser line and the laser passes.',r:'Laser light that passes the coating goes into the IR arm, follows the IR path through the cuvette and reaches the IR detector.',f:'Choose a coating with the edge further from the laser (730 nm). Keep the laser angle error below 2 degrees. Add a laser-blocking filter at the IR detector.',pr:()=>{set('yw',65);set('fe',710)},fx:()=>{set('yw',0);set('fe',730)}},
+{p:'Machined aluminium is bright and rough, so it scatters light in all directions. The tight 2 mm laser zone also produces diffraction rings, so some laser light always hits the oval wall and the channel.',r:'Light scattered from the oval wall travels straight into the lower IR zone, through the cuvette and onto the IR detector.',f:'Black anodize or matte black coat the oval, channel and bores. Add a knife-edge baffle between the laser and IR zones.',pr:()=>{set('fa',false);set('fb',false);set('yw',0);set('pt',0)},fx:()=>{set('fa',true);set('fb',true)}},
+{p:'The photodiode window, board solder mask and copper reflect from 4 to 30 percent of the laser straight back. A laser that lands off-centre on the board reflects even more.',r:'The reflected beam goes back through the oval and scatters into the IR zone below the board.',f:'Fit a black shroud tube around the photodiode, use a black solder mask, tilt the photodiode about 10 degrees so the reflection goes to a beam dump.',pr:()=>{set('fs',false);set('pt',26)},fx:()=>{set('fs',true);set('pt',0)}},
+{p:'Each glass surface of the cuvette reflects about 4 percent (Fresnel) and the liquid scatters light (Rayleigh and Mie). A laser that gets past the board is scattered sideways and forward by the cuvette.',r:'The cuvette is directly in front of the IR detector, so scattered laser light lands on it.',f:'Tilt the cuvette 8 degrees, blacken its holder, keep the laser out of the IR path with correct alignment, and put a laser-blocking filter before the detector.',pr:()=>{set('fc',false);set('pt',35)},fx:()=>{set('fc',true);set('pt',0)}},
+{p:'The IR detector adds up all light that reaches it. Silicon and InGaAs types respond strongly to 635 nm, and a laser is far brighter than the IR signal, so even 0.01 percent leakage is large. Because the laser is modulated by the mirror at the fringe frequency, it shows as a ripple in the IR interferogram.',r:'Any laser light that reaches the detector window, direct or scattered, is converted to signal.',f:'Put a long-pass laser-blocking filter (OD4 at 635 nm) in front of the IR detector. Add an electronic notch filter at the laser fringe frequency.',pr:()=>{set('fo',0)},fx:()=>{set('fo',4)}},
+{p:'The beamsplitter and compensator are two flat plates 0.5 mm apart. The two inner faces each reflect about 4 percent and bounce the laser between them like a Fabry-Perot etalon. Two effects follow. First, the laser intensity changes with angle and temperature (fringes with a period of about wavelength / (2 x gap) in path). Second, extra ghost beams appear, shifted sideways by 2 x gap x tan45 x cos45 = 1.41 x gap, which is 0.71 mm for a 0.5 mm gap.',r:'The ghost beams sit very close to the main spot, so they overfill the 2 mm laser zone and spill past the photodiode edge onto the board and the oval wall, where they scatter into the IR zone. The etalon ripple also mixes into the IR signal.',f:'Cement or optically contact the compensator to the beamsplitter so there is no air gap. If a gap is needed, wedge the compensator by 0.5 to 1 degree and anti-reflection coat the two inner faces. Add a baffle at the oval and a black baffle tube from the LSR detector to the beamsplitter.',pr:()=>{set('gp',5);set('fw',false);set('tg',true)},fx:()=>{set('fw',true);set('fb',true)}}];
+const NM=['Angle error','Ghost beams','Coating shift','Aluminium scatter','Detector board','Cuvette','IR detector sensitivity','Air gap (etalon)'];
+function card(){const m=MX[$('mx').value];$('mc').innerHTML='<p><b>Working principle.</b> '+m.p+'</p><p><b>How it reaches the IR detector.</b> '+m.r+'</p><p><b>How to tackle.</b> '+m.f+'</p>'}
+$('mx').onchange=card;$('bp').onclick=()=>{MX[$('mx').value].pr();if([1,3,4,7].includes(+$('mx').value))set('fl',false)};$('bx').onclick=()=>{MX[$('mx').value].fx();if([1,3,4,7].includes(+$('mx').value))set('fl',true)};card();
+$('bars').innerHTML=NM.map((n,i)=>'<div class="br" id="b'+i+'"><span>'+(i+1)+'. '+n+'</span><div class="bt"><i></i></div><b></b></div>').join('');
+// canvases
+const sc=$('sp'),sx=sc.getContext('2d'),cpx=$('cp').getContext('2d'),g=$('g'),gx=g.getContext('2d');
+function blob(x,y,r,a){const q=sx.createRadialGradient(x,y,0,x,y,r);q.addColorStop(0,'rgba(255,255,255,'+a+')');q.addColorStop(.4,'rgba(225,225,225,'+a*.65+')');q.addColorStop(1,'rgba(0,0,0,0)');sx.fillStyle=q;sx.beginPath();sx.arc(x,y,r,0,6.3);sx.fill()}
+function spots(sp,wd){const W=sc.width,H=sc.height,cx=W/2,cy=H/2,px=W/14,go=$('tg').checked&&!wd;
+ sx.fillStyle='#0c0d0f';sx.fillRect(0,0,W,H);
+ for(let i=1;i<=9;i++){sx.strokeStyle='rgba(210,210,210,'+(.16-i*.014)+')';sx.lineWidth=1.5;sx.beginPath();sx.arc(cx,cy,34+i*15,0,6.3);sx.stroke()}
+ blob(cx,cy,64,1);blob(cx,cy,34,1);if(go&&SG>0)[-2,-1,1,2].forEach(k=>!($('fl').checked&&Math.abs(k*SG)>1.7)&&blob(cx+k*SG*px,cy+k*3+14,15,.55/Math.abs(k)));
+ KS.forEach(k=>{const a=wd?.04:.95/Math.pow(1.8,Math.abs(k)-.4);if((go||wd)&&!($('fl').checked&&Math.abs(k*sp)>1.7)){blob(cx+k*sp*px,cy-k*4,wd?10:26-Math.abs(k)*2,Math.min(1,a));sx.fillStyle='rgba(255,200,120,.8)';sx.font='12px sans-serif';sx.fillText('g'+k,cx+k*sp*px-6,cy+52)}});
+ sx.fillStyle='rgba(255,255,255,.75)';sx.font='12px sans-serif';sx.fillText('main beam',cx-28,cy-76);sx.fillText(wd?'ghosts suppressed':'ghost spacing '+sp.toFixed(2)+' mm',10,20);
+ sx.strokeStyle='rgba(255,120,120,.5)';sx.setLineDash([4,4]);sx.strokeRect(cx-4.5*px,8,9*px,H-16);sx.setLineDash([])}
+const N=500,hl=Array(N).fill(0),hi=Array(N).fill(0);let fr=0,pv=0;
+function plot(){const cs=getComputedStyle(document.documentElement),W=g.width,H=g.height;gx.clearRect(0,0,W,H);
+ gx.strokeStyle=cs.getPropertyValue('--line');gx.beginPath();gx.moveTo(0,H/2);gx.lineTo(W,H/2);gx.stroke();
+ [[hl,'--lsr'],[hi,'--ir']].forEach(([h,v])=>{gx.strokeStyle=cs.getPropertyValue(v).trim();gx.lineWidth=2;gx.beginPath();h.forEach((y,i)=>{const X=i/(N-1)*W,Y=H/2-y*H*.42;i?gx.lineTo(X,Y):gx.moveTo(X,Y)});gx.stroke()})}
+function coat(e0,inc,edgeNm){const W=460,H=170;cpx.fillStyle='#0c0d0f';cpx.fillRect(0,0,W,H);const X=l=>(l-550)/400*W,Y=t=>H-14-t*(H-34);
+ cpx.strokeStyle='#58a9e0';cpx.lineWidth=2;cpx.beginPath();for(let l=550;l<=950;l+=4){const t=1/(1+Math.exp(-(l-edgeNm)/2.2));l==550?cpx.moveTo(X(l),Y(t)):cpx.lineTo(X(l),Y(t))}cpx.stroke();
+ cpx.strokeStyle='#ff5a5f';cpx.beginPath();cpx.moveTo(X(635),8);cpx.lineTo(X(635),H-14);cpx.stroke();
+ cpx.fillStyle='#fff';cpx.font='12px sans-serif';cpx.fillText('laser 635 nm',X(635)-74,20);cpx.fillText('edge '+edgeNm.toFixed(0)+' nm at '+inc.toFixed(1)+' deg',X(edgeNm)+6,Y(.5));cpx.fillText('IR passes',X(820),Y(.9));cpx.fillText('550 nm',2,H-2);cpx.fillText('950 nm',W-44,H-2)}
+// ray calc
+function calc(){const yaw=$('yw').value/10,pit=$('pt').value/10,q=Math.tan(yaw*D),p=Math.tan(pit*D),yh=4-30*p,xh=30*q/(1+q),zh=xh;
+ const X=z=>xh+q*(z-zh),Y=z=>yh-p*(z-zh);let type,end;
+ for(let z=Math.max(zh,0);z<=6.8;z+=.25){if(Math.abs(X(z))>4.5||Math.abs(Y(z))>6.8){type='wall';end=V(X(z),Y(z),z);break}}
+ if(!end&&$('fl').checked){for(let z=3.4;z<=7.2;z+=.2){if(Math.abs(X(z))>1.7||Math.abs(Y(z)-4)>1.7){type='trap';end=V(X(z),Y(z),z);break}}}
+ if(!end){const x=X(7.2),y=Y(7.2);
+  if(Math.abs(x)<1.6&&Math.abs(y-4)<1.6){type='pd';end=V(x,y,7.2)}
+  else if(Math.abs(x)<4&&y>2){type='board';end=V(x,y,7.6)}
+  else{type='ir';end=V(X(30.4),Y(30.4),30.4)}}
+ return{H:V(xh,yh,zh),end,type,yaw,pit}}
+const ST={pd:'Laser lands on the LSR photodiode. This is correct.',board:'Laser misses the photodiode and hits the detector board. Its reflection scatters toward the IR path.',wall:'Laser is clipped by the oval wall and scatters.',trap:'Laser is clipped inside the black baffle tube and absorbed. It cannot reach the IR path.',ir:'Laser passes under the board, through the cuvette and reaches the IR detector.'};
+let T=0,last=performance.now();
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;if($('ts').checked)T+=dt;
+ const r=calc(),p=Math.sin(T*.55),zm=-13.5+p*1.5;mm.position.x=zm;
+ $('yv').textContent=r.yaw.toFixed(1);$('pv').textContent=r.pit.toFixed(1);
+ const th=$('th').value/10,sp=.755*th,wd=$('fw').checked,gon=$('tg').checked&&$('tl').checked&&!wd;$('tv').textContent=th.toFixed(1);
+ upd(CL,zm,T,r.H,r.end);upd(CI,zm,T,V(0,-1.5,0),V(0,-1.5,30.4));
+ gh.forEach((m,i)=>{m.visible=gon;const o=KS[i]*sp;place(m,V(o,4,o),V(o,4,($('fl').checked&&Math.abs(o)>1.7)?Math.max(3.4,o+.3):7.2))});
+ const gap=$('gp').value/10;SG=gap>0?1.414*gap:0;
+ gg.forEach((m,i)=>{m.visible=gon&&gap>0;const o=KG[i]*SG;place(m,V(o,4,o),V(o,4,($('fl').checked&&Math.abs(o)>1.7)?Math.max(3.4,o+.3):7.2))});
+ bd.scale.y=th;bd.position.z=-(gap/2+th/2);cp.scale.y=th;cp.position.z=gap/2+th/2;zL.position.z=zI.position.z=-gap/2-.02;dv.position.z=gap/2+th+.35;$('gv').textContent=gap.toFixed(1);
+ CL.g.visible=$('tl').checked;CI.g.visible=$('ti').checked;blk.visible=$('tb').checked;
+ shroud.visible=$('fs').checked;lbf.visible=$('fl').checked;baffle.visible=$('fb').checked;cu.rotation.y=$('fc').checked?.14:0;
+ const f=Math.pow(10,-$('fo').value);flt.visible=f<1;
+ // leak model
+ const e0=+$('fe').value,inc=45+r.yaw,edg=e0*Math.sqrt(1-Math.pow(Math.sin(inc*D)/1.8,2)),T635=1/(1+Math.exp(-(635-edg)/2.2));
+ const an=$('fa').checked,bf=$('fb').checked,missed=r.type=='ir',bhit=r.type=='board';
+ const lb=$('fl').checked;const m=[missed?.9:1e-4,(wd?.0006:.08*th/2*(bf?.4:1))*(lb?.03:1),.9*T635+3e-4,(an?.004:.04)*(bf?.4:1)*(r.type=='wall'?4:1)*(lb?.25:1),(bhit?8:1)*($('fs').checked?.003:.03)*(lb?.1:1),Math.min(1,($('fc').checked?.006:.05)*(missed?10:1))].map(v=>Math.min(1,v)*f);
+ const mf=f;m.push(mf);m.push(Math.min(1,(gap>0?(wd?.001:.03*(gap/.5+.2)):.0005)*(bf?.5:1)*(lb?.03:1))*f);
+ const tot=Math.min(1,m.slice(0,6).reduce((a,b)=>a+b,0)+m[7]),sel=+$('mx').value;
+ m.forEach((v,i)=>{const row=$('b'+i);row.className='br'+(i==sel?' sel':'');row.querySelector('i').style.width=Math.max(0,Math.min(100,(Math.log10(Math.max(v,1e-5))+5)*20))+'%';row.querySelector('i').style.background=v>.01?'var(--lsr)':'var(--ok)';row.querySelector('b').textContent=v.toExponential(1)});
+ $('tot').textContent='Total laser at IR detector: '+tot.toExponential(1)+' of laser power. Below 1e-4 the ripple on the IR signal is negligible.';
+ $('st').innerHTML='<b>Laser path:</b> '+ST[r.type]+' Incidence on the beamsplitter: '+inc.toFixed(1)+' degrees.';
+ coat(e0,inc,edg);
+ setScat(scW,V(3.8,6.2,7),14,m[3],$('tl').checked);setScat(scB,V(0,3,7.6),14,m[4],$('tl').checked);
+ setScat(scG,V(4.5,4,6),14,gon?m[1]:0,true);setScat(scC,V(0,-1.5,19),14,m[5],$('tl').checked);
+ spots(sp,wd);
+ const ls=Math.cos(6.2832*30*p),ir=Math.exp(-Math.pow(p/.16,2))*Math.cos(6.2832*9*p);
+ if($('ts').checked){hl.push(ls);hl.shift();hi.push(ir*.9+Math.min(.5,tot*4)*ls);hi.shift();if(pv<=0&&ls>0)fr++;pv=ls;$('fcn').textContent=fr}plot();
+ cam.position.set(TG.x+dist*Math.cos(el)*Math.sin(az),TG.y+dist*Math.sin(el),TG.z+dist*Math.cos(el)*Math.cos(az));cam.lookAt(TG);R.render(S,cam);
+ const w=host.clientWidth,h=host.clientHeight,sh=$('tt').checked;
+ L.forEach(l=>{if(!sh){l.d.style.display='none';return}const v=l.p.clone().project(cam);l.d.style.display=v.z<1?'':'none';l.d.style.left=(v.x*.5+.5)*w+'px';l.d.style.top=(-v.y*.5+.5)*h+'px'});
+ requestAnimationFrame(frame)}
+size();requestAnimationFrame(frame);
+</script>
+</body>
+</html>
